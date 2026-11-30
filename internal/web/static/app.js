@@ -244,11 +244,31 @@ function syncModeControls() {
   mergeCb.disabled = !canMerge;
   if (!canMerge) mergeCb.checked = false;
   $('#video-group').hidden = !video;
+  syncArchiveControls();
   $('#download-btn').disabled = jobSubmitting || !(audio || video);
 }
 
 $('#opt-audio').addEventListener('change', syncModeControls);
 $('#opt-video').addEventListener('change', syncModeControls);
+$('#opt-archive-metadata').addEventListener('change', syncArchiveControls);
+
+function syncArchiveControls() {
+  const isArchivePlaylist = optState?.info.archive_playlist === true;
+  const audioOnly = $('#opt-audio').checked && !$('#opt-video').checked;
+  const checkbox = $('#opt-archive-metadata');
+  const hint = $('#archive-metadata-hint');
+  $('#archive-metadata-label').hidden = !isArchivePlaylist;
+  hint.hidden = !isArchivePlaylist;
+  checkbox.disabled = !(isArchivePlaylist && appConfig.hasApiKey && audioOnly);
+  if (checkbox.disabled) checkbox.checked = false;
+  hint.textContent = !appConfig.hasApiKey ? 'Archive metadata requires GOOGLE_API_KEY.'
+    : !audioOnly ? 'Select Audio only to export archive metadata.'
+    : 'Saves full source metadata and cover art without standard player tags.';
+  for (const id of ['#opt-thumbnail', '#opt-tags', '#opt-url-date']) {
+    $(id).disabled = checkbox.checked;
+  }
+  $('#opt-playlist-tags').disabled = checkbox.checked || !appConfig.hasApiKey;
+}
 
 function openOptions(url, info) {
   optState = { url, info };
@@ -265,7 +285,7 @@ function openOptions(url, info) {
   $('#opt-video').checked = false;
   $('#opt-merge').checked = false;
   $('#video-res-select').value = 'best';
-  syncModeControls();
+  $('#opt-archive-metadata').checked = false;
 
   $('#opt-thumbnail').checked = true;
   $('#opt-tags').checked = true;
@@ -278,7 +298,7 @@ function openOptions(url, info) {
   ptLabel.hidden = !isPlaylist;
   ptHint.hidden = !isPlaylist || appConfig.hasApiKey;
   ptCheckbox.checked = false;
-  ptCheckbox.disabled = !appConfig.hasApiKey;
+  syncModeControls();
 
   const entriesGroup = $('#entries-group');
   entriesGroup.hidden = !isPlaylist;
@@ -364,6 +384,7 @@ $('#download-btn').addEventListener('click', async () => {
   if (!audio && !video) return;
   const mode = audio && video ? (merge ? 'merged' : 'both') : (audio ? 'audio' : 'video');
   const isPlaylist = optState.info.type === 'playlist';
+  const archiveMetadata = optState.info.archive_playlist === true && mode === 'audio' && $('#opt-archive-metadata').checked;
   let items = [];
   if (isPlaylist) {
     const rangesInput = $('#ranges-input');
@@ -380,10 +401,11 @@ $('#download-btn').addEventListener('click', async () => {
     url: optState.url,
     mode,
     video_res: $('#video-res-select').value,
-    embed_thumbnail: $('#opt-thumbnail').checked,
-    embed_metadata: $('#opt-tags').checked,
-    tag_url_date: $('#opt-url-date').checked,
-    tag_playlist: isPlaylist ? $('#opt-playlist-tags').checked : false,
+    embed_thumbnail: !archiveMetadata && $('#opt-thumbnail').checked,
+    embed_metadata: !archiveMetadata && $('#opt-tags').checked,
+    tag_url_date: !archiveMetadata && $('#opt-url-date').checked,
+    tag_playlist: !archiveMetadata && isPlaylist && $('#opt-playlist-tags').checked,
+    archive_metadata: archiveMetadata,
     is_playlist: isPlaylist,
     items,
   };

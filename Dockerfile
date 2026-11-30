@@ -7,7 +7,7 @@ RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /yt-web-downloader .
 
 FROM debian:bookworm-slim
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl python3-mutagen python3-pil \
     && rm -rf /var/lib/apt/lists/*
 # deno — JS runtime for yt-dlp --remote-components ejs:github.
 # Taken from the official image via the registry instead of deno.land's install

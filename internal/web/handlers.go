@@ -105,7 +105,7 @@ func (s *Server) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if req.Options.TagPlaylist && s.cfg.GoogleAPIKey == "" {
+	if (req.Options.TagPlaylist || req.Options.ArchiveMetadata) && s.cfg.GoogleAPIKey == "" {
 		writeErr(w, http.StatusBadRequest, "GOOGLE_API_KEY not configured")
 		return
 	}

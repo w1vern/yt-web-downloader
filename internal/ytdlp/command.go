@@ -15,6 +15,13 @@ func sortSpec(res string) string {
 }
 
 func (o Options) embeds() []string {
+	if o.ArchiveMetadata {
+		return []string{
+			"--ignore-config", "--write-info-json", "--no-write-playlist-metafiles", "--write-thumbnail",
+			"-o", "infojson:%(id)s.%(ext)s", "-o", "thumbnail:%(id)s.%(ext)s",
+			"--abort-on-unavailable-fragments",
+		}
+	}
 	var a []string
 	if o.EmbedThumbnail {
 		a = append(a, "--embed-thumbnail")
@@ -33,14 +40,14 @@ func commonArgs(o Options, proxy, cookies string) []string {
 		"--remote-components", "ejs:github",
 	}
 	tagged := false
-	if o.TagURLDate {
+	if o.TagURLDate && !o.ArchiveMetadata {
 		a = append(a,
 			"--parse-metadata", `%(webpage_url)s:(?P<meta_url>.+)`,
 			"--parse-metadata", `%(upload_date>%Y-%m-%d)s:(?P<meta_date>\d{4}-\d{2}-\d{2})`,
 		)
 		tagged = true
 	}
-	if o.TagPlaylist && o.IsPlaylist {
+	if o.TagPlaylist && o.IsPlaylist && !o.ArchiveMetadata {
 		a = append(a, "--parse-metadata", `https\://www.youtube.com/playlist?list=%(playlist_id)s:(?P<meta_playlist_url>.+)`)
 		tagged = true
 	}

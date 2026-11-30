@@ -35,7 +35,7 @@ func (m *Manager) runJob(ctx context.Context, j *Job) {
 
 	j.setState(Running, "")
 
-	if j.Opts.TagPlaylist && m.cfg.GoogleAPIKey != "" {
+	if j.Opts.TagPlaylist && !j.Opts.ArchiveMetadata && m.cfg.GoogleAPIKey != "" {
 		j.publish(ytdlp.Event{Type: "log", Line: "Fetching playlist dates..."})
 		dates, err := ytapi.FetchPlaylistDates(jctx, m.cfg.GoogleAPIKey, ytdlp.PlaylistID(j.Opts.URL), m.cfg.ProxyURL)
 		if err != nil {
@@ -48,21 +48,27 @@ func (m *Manager) runJob(ctx context.Context, j *Job) {
 	}
 
 	cmds := ytdlp.BuildCommands(j.Opts, m.cfg.ProxyURL, m.cfg.CookiesFile)
-	labels := ytdlp.PassLabels(j.Opts)
-
-	for i, args := range cmds {
-		label := labels[i]
-		j.publish(ytdlp.Event{Type: "log", Line: "=== pass " + label + " ==="})
-		if err := runPass(jctx, j, label, args); err != nil {
-			j.setState(Failed, err.Error())
-			_ = writeManifest(j.Dir, m.buildManifest(j, "error", err.Error()))
-			cleanupTemp(j.Dir)
+	fail := func(err error) {
+		j.setState(Failed, err.Error())
+		_ = writeManifest(j.Dir, m.buildManifest(j, "error", err.Error()))
+	}
+	if j.Opts.ArchiveMetadata {
+		if err := m.runArchive(jctx, j, cmds[0]); err != nil {
+			fail(err)
 			return
 		}
-		postProcess(jctx, j, label)
+	} else {
+		for i, pass := range ytdlp.PassLabels(j.Opts) {
+			j.publish(ytdlp.Event{Type: "log", Line: "=== pass " + pass + " ==="})
+			if err := runPass(jctx, j, pass, j.Dir, cmds[i]); err != nil {
+				fail(err)
+				cleanupTemp(j.Dir)
+				return
+			}
+			postProcess(jctx, j, pass)
+		}
+		cleanupTemp(j.Dir)
 	}
-
-	cleanupTemp(j.Dir)
 
 	files, err := scanFiles(j.Dir)
 	if err != nil {
@@ -96,12 +102,12 @@ func (m *Manager) buildManifest(j *Job, status, errMsg string) Manifest {
 
 // runPass runs one yt-dlp invocation, streaming merged stdout+stderr lines
 // as events. Exit code 1 counts as success if at least one unprocessed
-// media file for this pass already exists in j.Dir (yt-dlp uses exit 1 for
+// media file for this pass already exists in dir (yt-dlp uses exit 1 for
 // partial playlist failures under --ignore-errors); any other non-zero
 // exit, or context cancellation, is an error.
-func runPass(ctx context.Context, j *Job, pass string, args []string) error {
+func runPass(ctx context.Context, j *Job, pass, dir string, args []string) error {
 	cmd := exec.CommandContext(ctx, "yt-dlp", args...)
-	cmd.Dir = j.Dir
+	cmd.Dir = dir
 
 	pr, pw := io.Pipe()
 	cmd.Stdout = pw
@@ -143,7 +149,7 @@ func runPass(ctx context.Context, j *Job, pass string, args []string) error {
 	}
 	var exitErr *exec.ExitError
 	if errors.As(waitErr, &exitErr) {
-		if exitErr.ExitCode() == 1 && hasMediaFile(j.Dir, passExts[pass]) {
+		if exitErr.ExitCode() == 1 && hasMediaFile(dir, passExts[pass]) {
 			j.publish(ytdlp.Event{Type: "log", Line: "WARN: pass exited 1 (partial failures), but media files were produced; continuing"})
 			return nil
 		}

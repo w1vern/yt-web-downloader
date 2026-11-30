@@ -33,6 +33,12 @@ Pick any combination of audio and video, plus an optional lossless merge:
 - **Merge** — available only when both Audio and Video are selected; combines
   them losslessly into a single `.mkv`.
 
+For **Audio** downloads from a playlist, **Archive metadata (yt-dlp + YouTube
+Data API)** saves source data separately from player tags. It embeds
+`YT_VIDEO_ID`, `YT_ARCHIVE_JSON` and one front cover in Ogg or M4A, and includes
+the metadata JSON and original thumbnail alongside the audio in the ZIP.
+It requires `GOOGLE_API_KEY`. Artist and title are left for manual tagging.
+
 ## Environment variables
 
 | Variable              | Default                                     | Description                                                                                            |
@@ -41,7 +47,7 @@ Pick any combination of audio and video, plus an optional lossless merge:
 | `AUTH_PASSWORD`       | —  (required)                                | Shared password for all users                                                                            |
 | `SESSION_SECRET`      | —  (required)                                | HMAC key used to sign the session cookie, e.g. `openssl rand -hex 32`                                    |
 | `PROXY_URL`           | empty (no proxy)                             | Proxy used for yt-dlp downloads, the YouTube Data API, and yt-dlp's own self-update, e.g. `socks5h://host.docker.internal:10808` |
-| `GOOGLE_API_KEY`      | empty                                        | YouTube Data API key; optional, enables the "playlist added date" tag/metadata option                    |
+| `GOOGLE_API_KEY`      | empty                                        | YouTube Data API key; enables playlist added-date tags and archive metadata exports                     |
 | `FILE_TTL`            | `1h`                                         | How long finished job files are kept before the janitor deletes them (Go duration: `1h`, `30m`, `24h`, …) |
 | `MAX_CONCURRENT_JOBS` | `2`                                          | Number of download jobs processed in parallel                                                            |
 | `PORT`                | `8080`                                       | HTTP port the app listens on inside the container                                                        |

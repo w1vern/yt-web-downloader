@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"os/exec"
+	"strings"
 	"time"
 )
 
@@ -19,13 +20,14 @@ type Entry struct {
 }
 
 type Info struct {
-	Type       string  `json:"type"`
-	ID         string  `json:"id"`
-	Title      string  `json:"title"`
-	Channel    string  `json:"channel"`
-	Duration   float64 `json:"duration"`
-	PlaylistID string  `json:"playlist_id,omitempty"`
-	Entries    []Entry `json:"entries,omitempty"`
+	Type            string  `json:"type"`
+	ID              string  `json:"id"`
+	Title           string  `json:"title"`
+	Channel         string  `json:"channel"`
+	Duration        float64 `json:"duration"`
+	PlaylistID      string  `json:"playlist_id,omitempty"`
+	ArchivePlaylist bool    `json:"archive_playlist,omitempty"`
+	Entries         []Entry `json:"entries,omitempty"`
 }
 
 func IsPlaylistURL(rawURL string) bool { return PlaylistID(rawURL) != "" }
@@ -36,6 +38,20 @@ func PlaylistID(rawURL string) string {
 		return ""
 	}
 	return u.Query().Get("list")
+}
+
+func isArchivePlaylist(rawURL string) bool {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Query().Get("list") == "" {
+		return false
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
+		return u.Path == "/playlist" || u.Path == "/watch"
+	case "youtu.be":
+		return len(strings.Trim(u.Path, "/")) == 11
+	}
+	return false
 }
 
 // rawInfo covers both yt-dlp -J shapes (video and flat playlist).
@@ -115,6 +131,7 @@ func Resolve(ctx context.Context, rawURL, proxy, cookies string) (*Info, error) 
 	}
 	if playlist {
 		info.PlaylistID = pick(PlaylistID(rawURL), info.PlaylistID)
+		info.ArchivePlaylist = isArchivePlaylist(rawURL)
 	}
 	return info, nil
 }
