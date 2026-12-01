@@ -73,6 +73,12 @@ func (m *Manager) Rebuild() error {
 		if man.Status == "done" {
 			state = Done
 		}
+		files := man.Files[:0]
+		for _, file := range man.Files {
+			if isMediaFile(file.Name) {
+				files = append(files, file)
+			}
+		}
 		j := &Job{
 			ID:         man.ID,
 			Opts:       ytdlp.Options{URL: man.URL, Mode: man.Mode},
@@ -82,7 +88,7 @@ func (m *Manager) Rebuild() error {
 			State:      state,
 			Err:        man.Error,
 			FinishedAt: man.FinishedAt,
-			Files:      man.Files,
+			Files:      files,
 		}
 		m.jobs[j.ID] = j
 	}

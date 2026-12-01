@@ -38,11 +38,10 @@ type Job struct {
 
 	mu sync.Mutex
 	// guarded by mu:
-	State         State
-	Err           string
-	FinishedAt    time.Time
-	Files         []FileInfo
-	PlaylistDates map[string]string
+	State      State
+	Err        string
+	FinishedAt time.Time
+	Files      []FileInfo
 
 	logBuf []string
 	subs   map[chan ytdlp.Event]struct{}

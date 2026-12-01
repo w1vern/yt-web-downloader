@@ -18,11 +18,13 @@ func TestBuildCommandsAudioOpusPlaylist(t *testing.T) {
 	want := []string{
 		"https://www.youtube.com/watch?v=X&list=PL1",
 		"-f", "ba", "--remux-video", "webm>opus",
-		"--embed-thumbnail",
+		"--write-info-json", "-o", "infojson:%(id)s.%(ext)s",
+		"--write-thumbnail", "-o", "thumbnail:%(id)s.%(ext)s",
 		"-P", ".", "-o", OutputTemplate,
 		"-N", "4", "--retries", "2", "--ignore-errors", "--newline",
 		"--progress-template", ProgressTemplate,
 		"--remote-components", "ejs:github",
+		"--ignore-config", "--no-embed-info-json", "--no-write-playlist-metafiles", "--abort-on-unavailable-fragments",
 		"--proxy", "socks5h://host.docker.internal:10808",
 		"--yes-playlist", "-I", "1:3,5",
 	}
@@ -40,11 +42,12 @@ func TestBuildCommandsMerged1080(t *testing.T) {
 	want := []string{
 		"https://youtu.be/X",
 		"-f", "bv+ba", "-S", "res:1080,vcodec", "--merge-output-format", "mkv",
-		"--embed-metadata",
+		"--embed-metadata", "--postprocessor-args", "Metadata+ffmpeg_o:-metadata date= -metadata purl= -metadata comment=",
 		"-P", ".", "-o", OutputTemplate,
 		"-N", "4", "--retries", "2", "--ignore-errors", "--newline",
 		"--progress-template", ProgressTemplate,
 		"--remote-components", "ejs:github",
+		"--ignore-config", "--no-embed-info-json", "--no-write-playlist-metafiles", "--abort-on-unavailable-fragments",
 		"--no-playlist",
 	}
 	if !reflect.DeepEqual(cmds[0], want) {
@@ -52,7 +55,7 @@ func TestBuildCommandsMerged1080(t *testing.T) {
 	}
 }
 
-func TestBuildCommandsTagsParseMetadata(t *testing.T) {
+func TestBuildCommandsURLDateDoesNotEnableStandardTags(t *testing.T) {
 	o := Options{
 		URL: "https://www.youtube.com/watch?v=X&list=PL1", Mode: "audio",
 		TagURLDate: true, TagPlaylist: true, IsPlaylist: true,
@@ -65,14 +68,12 @@ func TestBuildCommandsTagsParseMetadata(t *testing.T) {
 	want := []string{
 		"https://www.youtube.com/watch?v=X&list=PL1",
 		"-f", "ba", "--remux-video", "webm>opus",
+		"--write-info-json", "-o", "infojson:%(id)s.%(ext)s",
 		"-P", ".", "-o", OutputTemplate,
 		"-N", "4", "--retries", "2", "--ignore-errors", "--newline",
 		"--progress-template", ProgressTemplate,
 		"--remote-components", "ejs:github",
-		"--parse-metadata", `%(webpage_url)s:(?P<meta_url>.+)`,
-		"--parse-metadata", `%(upload_date>%Y-%m-%d)s:(?P<meta_date>\d{4}-\d{2}-\d{2})`,
-		"--parse-metadata", `https\://www.youtube.com/playlist?list=%(playlist_id)s:(?P<meta_playlist_url>.+)`,
-		"--embed-metadata",
+		"--ignore-config", "--no-embed-info-json", "--no-write-playlist-metafiles", "--abort-on-unavailable-fragments",
 		"--yes-playlist",
 	}
 	if !reflect.DeepEqual(got, want) {

@@ -15,11 +15,3 @@ func TestFinalName(t *testing.T) {
 		}
 	}
 }
-
-func TestEscapeFFMetadataValue(t *testing.T) {
-	got := escapeFFMetadataValue("a=b;c#d\\e\nf")
-	want := "a\\=b\\;c\\#d\\\\e\\\nf"
-	if got != want {
-		t.Errorf("escapeFFMetadataValue(...) = %q, want %q", got, want)
-	}
-}

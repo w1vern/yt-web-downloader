@@ -80,10 +80,10 @@
         <label><input type="checkbox" id="opt-thumbnail" checked> Embed thumbnail</label>
         <label><input type="checkbox" id="opt-tags" checked> Embed standard tags</label>
         <label><input type="checkbox" id="opt-url-date"> URL + upload date tags</label>
-        <label id="playlist-tags-label" hidden><input type="checkbox" id="opt-playlist-tags"> Playlist URL + added date tags</label>
-        <p id="playlist-tags-hint" class="hint" hidden>requires GOOGLE_API_KEY</p>
-        <label id="archive-metadata-label" hidden><input type="checkbox" id="opt-archive-metadata"> Archive metadata (yt-dlp + YouTube Data API)</label>
-        <p id="archive-metadata-hint" class="hint" hidden></p>
+        <label><input type="checkbox" id="opt-archive-metadata"> Archive metadata (yt-dlp)</label>
+        <p class="hint">Saves yt-dlp source metadata inside the downloaded files.</p>
+        <label id="playlist-tags-label" hidden><input type="checkbox" id="opt-playlist-tags" disabled> Playlist metadata (YouTube Data API)</label>
+        <p id="playlist-tags-hint" class="hint" hidden></p>
       </div>
 
       <div class="field-group" id="entries-group" hidden>

@@ -14,22 +14,20 @@ func sortSpec(res string) string {
 	return "res:" + res + ",vcodec"
 }
 
-func (o Options) embeds() []string {
-	if o.ArchiveMetadata {
-		return []string{
-			"--ignore-config", "--write-info-json", "--no-write-playlist-metafiles", "--write-thumbnail",
-			"-o", "infojson:%(id)s.%(ext)s", "-o", "thumbnail:%(id)s.%(ext)s",
-			"--abort-on-unavailable-fragments",
-		}
+func (o Options) metadataArgs() []string {
+	var args []string
+	if o.NeedsVideoInfo() {
+		args = append(args, "--write-info-json", "-o", "infojson:%(id)s.%(ext)s")
 	}
-	var a []string
 	if o.EmbedThumbnail {
-		a = append(a, "--embed-thumbnail")
+		args = append(args, "--write-thumbnail", "-o", "thumbnail:%(id)s.%(ext)s")
 	}
 	if o.EmbedMetadata {
-		a = append(a, "--embed-metadata")
+		// Keep default source URL/date tags out; the media writer owns those switches.
+		args = append(args, "--embed-metadata", "--postprocessor-args",
+			"Metadata+ffmpeg_o:-metadata date= -metadata purl= -metadata comment=")
 	}
-	return a
+	return args
 }
 
 func commonArgs(o Options, proxy, cookies string) []string {
@@ -38,21 +36,8 @@ func commonArgs(o Options, proxy, cookies string) []string {
 		"-N", "4", "--retries", "2", "--ignore-errors", "--newline",
 		"--progress-template", ProgressTemplate,
 		"--remote-components", "ejs:github",
-	}
-	tagged := false
-	if o.TagURLDate && !o.ArchiveMetadata {
-		a = append(a,
-			"--parse-metadata", `%(webpage_url)s:(?P<meta_url>.+)`,
-			"--parse-metadata", `%(upload_date>%Y-%m-%d)s:(?P<meta_date>\d{4}-\d{2}-\d{2})`,
-		)
-		tagged = true
-	}
-	if o.TagPlaylist && o.IsPlaylist && !o.ArchiveMetadata {
-		a = append(a, "--parse-metadata", `https\://www.youtube.com/playlist?list=%(playlist_id)s:(?P<meta_playlist_url>.+)`)
-		tagged = true
-	}
-	if tagged && !o.EmbedMetadata {
-		a = append(a, "--embed-metadata")
+		"--ignore-config", "--no-embed-info-json", "--no-write-playlist-metafiles",
+		"--abort-on-unavailable-fragments",
 	}
 	if proxy != "" {
 		a = append(a, "--proxy", proxy)
@@ -76,18 +61,20 @@ func BuildCommands(o Options, proxy, cookies string) [][]string {
 	var passes [][]string
 	if o.needsAudio() {
 		f := []string{"-f", "ba", "--remux-video", "webm>opus"}
-		passes = append(passes, append([]string{o.URL}, append(f, o.embeds()...)...))
+		passes = append(passes, append([]string{o.URL}, f...))
 	}
 	if o.Mode == "video" || o.Mode == "both" {
 		f := []string{"-f", "bv", "-S", sortSpec(o.VideoRes), "--remux-video", "mkv"}
-		passes = append(passes, append([]string{o.URL}, append(f, o.embeds()...)...))
+		passes = append(passes, append([]string{o.URL}, f...))
 	}
 	if o.Mode == "merged" {
 		f := []string{"-f", "bv+ba", "-S", sortSpec(o.VideoRes), "--merge-output-format", "mkv"}
-		passes = append(passes, append([]string{o.URL}, append(f, o.embeds()...)...))
+		passes = append(passes, append([]string{o.URL}, f...))
 	}
+	metadata := o.metadataArgs()
+	common := commonArgs(o, proxy, cookies)
 	for i := range passes {
-		passes[i] = append(passes[i], commonArgs(o, proxy, cookies)...)
+		passes[i] = append(append(passes[i], metadata...), common...)
 	}
 	return passes
 }

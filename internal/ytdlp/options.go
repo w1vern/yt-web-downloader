@@ -20,6 +20,11 @@ func (o *Options) needsVideo() bool {
 	return o.Mode == "video" || o.Mode == "both" || o.Mode == "merged"
 }
 
+// NeedsVideoInfo reports whether the media writer needs per-video yt-dlp metadata.
+func (o Options) NeedsVideoInfo() bool {
+	return o.ArchiveMetadata || o.TagURLDate || o.EmbedThumbnail
+}
+
 func (o *Options) Validate() error {
 	if o.URL == "" {
 		return fmt.Errorf("url is required")
@@ -29,8 +34,8 @@ func (o *Options) Validate() error {
 	default:
 		return fmt.Errorf("bad mode %q", o.Mode)
 	}
-	if o.ArchiveMetadata && (o.Mode != "audio" || !o.IsPlaylist || !isArchivePlaylist(o.URL)) {
-		return fmt.Errorf("archive metadata requires an audio-only YouTube playlist download")
+	if o.TagPlaylist && (!o.IsPlaylist || !isArchivePlaylist(o.URL)) {
+		return fmt.Errorf("playlist metadata requires a YouTube playlist download")
 	}
 	if o.needsVideo() {
 		switch o.VideoRes {

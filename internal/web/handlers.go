@@ -105,7 +105,7 @@ func (s *Server) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if (req.Options.TagPlaylist || req.Options.ArchiveMetadata) && s.cfg.GoogleAPIKey == "" {
+	if req.Options.TagPlaylist && s.cfg.GoogleAPIKey == "" {
 		writeErr(w, http.StatusBadRequest, "GOOGLE_API_KEY not configured")
 		return
 	}
@@ -195,9 +195,17 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid file name")
 		return
 	}
-	full := filepath.Join(j.Dir, name)
-	w.Header().Set("Content-Disposition", "attachment; filename=\""+sanitizeFilename(name)+"\"")
-	http.ServeFile(w, r, full)
+	state, _, _, files := j.Snapshot()
+	if state == jobs.Done {
+		for _, f := range files {
+			if f.Name == name {
+				w.Header().Set("Content-Disposition", "attachment; filename=\""+sanitizeFilename(name)+"\"")
+				http.ServeFile(w, r, filepath.Join(j.Dir, name))
+				return
+			}
+		}
+	}
+	http.NotFound(w, r)
 }
 
 func (s *Server) handleZip(w http.ResponseWriter, r *http.Request) {

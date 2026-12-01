@@ -33,11 +33,19 @@ Pick any combination of audio and video, plus an optional lossless merge:
 - **Merge** — available only when both Audio and Video are selected; combines
   them losslessly into a single `.mkv`.
 
-For **Audio** downloads from a playlist, **Archive metadata (yt-dlp + YouTube
-Data API)** saves source data separately from player tags. It embeds
-`YT_VIDEO_ID`, `YT_ARCHIVE_JSON` and one front cover in Ogg or M4A, and includes
-the metadata JSON and original thumbnail alongside the audio in the ZIP.
-It requires `GOOGLE_API_KEY`. Artist and title are left for manual tagging.
+Downloads contain only media files, including when downloaded together as a ZIP.
+The metadata switches are independent:
+
+- **Archive metadata (yt-dlp)** embeds a flat, sanitized yt-dlp record in
+  `YT_ARCHIVE_JSON`, without playlist context. It works for single videos
+  and playlists, with no Google API key required.
+- **Playlist metadata (YouTube Data API)** embeds Google's video, playlist,
+  and membership records in `YT_PLAYLIST_JSON`. It includes the playlist ID
+  and each video's date added and position. It is only available for YouTube
+  playlists and requires `GOOGLE_API_KEY`.
+- `YT_VIDEO_ID` is included when either metadata switch is enabled.
+- **Embed thumbnail**, **Embed standard tags**, and **URL + upload date tags**
+  control their own metadata, regardless of the archive and playlist switches.
 
 ## Environment variables
 
@@ -47,7 +55,7 @@ It requires `GOOGLE_API_KEY`. Artist and title are left for manual tagging.
 | `AUTH_PASSWORD`       | —  (required)                                | Shared password for all users                                                                            |
 | `SESSION_SECRET`      | —  (required)                                | HMAC key used to sign the session cookie, e.g. `openssl rand -hex 32`                                    |
 | `PROXY_URL`           | empty (no proxy)                             | Proxy used for yt-dlp downloads, the YouTube Data API, and yt-dlp's own self-update, e.g. `socks5h://host.docker.internal:10808` |
-| `GOOGLE_API_KEY`      | empty                                        | YouTube Data API key; enables playlist added-date tags and archive metadata exports                     |
+| `GOOGLE_API_KEY`      | empty                                        | YouTube Data API key; enables the playlist metadata option                                              |
 | `FILE_TTL`            | `1h`                                         | How long finished job files are kept before the janitor deletes them (Go duration: `1h`, `30m`, `24h`, …) |
 | `MAX_CONCURRENT_JOBS` | `2`                                          | Number of download jobs processed in parallel                                                            |
 | `PORT`                | `8080`                                       | HTTP port the app listens on inside the container                                                        |
