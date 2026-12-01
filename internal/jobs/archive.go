@@ -185,7 +185,9 @@ func (m *Manager) downloadMedia(ctx context.Context, job *Job, commands [][]stri
 	if len(commands) != len(passes) {
 		return fmt.Errorf("download has %d commands for %d passes", len(commands), len(passes))
 	}
-	inputRoot, err := os.MkdirTemp(filepath.Dir(job.Dir), ".download-")
+	// The janitor deletes unregistered directories under JobsDir. Keep this
+	// workspace inside its owning job so it lives for the entire download.
+	inputRoot, err := os.MkdirTemp(job.Dir, ".download-")
 	if err != nil {
 		return err
 	}
